@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — Syllabus Submissions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0d1b2a; color: #e0e6f0; }
+
+  .header { background: linear-gradient(135deg, #1f3864, #2f5496);
+            padding: 16px 24px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid #f4d03f; flex-wrap: wrap; gap: 12px; }
+  .header h1 { font-size: 16px; color: #f4d03f; font-weight: 700; }
+  .header p  { font-size: 12px; color: #b0c4de; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { padding: 9px 18px; border-radius: 8px; font-weight: 700; font-size: 13px;
+         cursor: pointer; border: none; text-decoration: none; display: inline-flex;
+         align-items: center; gap: 6px; }
+  .btn-gold  { background: #f4d03f; color: #1f3864; }
+  .btn-green { background: #27ae60; color: #fff; }
+  .btn-red   { background: #e74c3c; color: #fff; font-size: 11px; padding: 5px 10px; }
+  .btn:hover { opacity: 0.88; }
+
+  /* Stats */
+  .stats { display: flex; gap: 12px; padding: 16px 20px; flex-wrap: wrap; }
+  .stat-card { background: #14253d; border-radius: 10px; padding: 14px 20px;
+               border-left: 4px solid #f4d03f; flex: 1; min-width: 140px; }
+  .stat-card .num { font-size: 26px; font-weight: 800; color: #f4d03f; }
+  .stat-card .lbl { font-size: 11px; color: #90aac8; margin-top: 2px; }
+
+  /* Filter */
+  .filters { padding: 0 20px 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filters select { background: #14253d; border: 1.5px solid #2f5496; color: #e0e6f0;
+                    border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .filters label { font-size: 12px; color: #90aac8; }
+
+  /* Table */
+  .table-wrap { margin: 0 20px 20px; overflow-x: auto; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: #1f3864; }
+  thead th { padding: 11px 10px; text-align: left; color: #f4d03f;
+             font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid #1e3354; }
+  tbody tr:nth-child(odd)  { background: #14253d; }
+  tbody tr:nth-child(even) { background: #0f1e32; }
+  tbody tr:hover { background: #1a2e4a; }
+  td { padding: 10px; vertical-align: top; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 12px;
+           font-size: 10px; font-weight: 700; }
+  .badge-blue   { background: #2f5496; color: #fff; }
+  .badge-green  { background: #1e8449; color: #fff; }
+  .badge-orange { background: #e67e22; color: #fff; }
+  .badge-purple { background: #5b2c6f; color: #fff; }
+
+  .empty { text-align: center; padding: 60px; color: #506680; }
+  .syllabus-text { max-width: 300px; color: #c8d8e8; font-size: 12px; line-height: 1.5; }
+  .add-text { max-width: 220px; color: #90aac8; font-size: 12px; line-height: 1.5; }
+  .time-text { font-size: 11px; color: #506680; }
+
+  @media print {
+    .header .actions, .filters, .btn-red, form { display: none !important; }
+    body { background: #fff; color: #000; }
+    table { font-size: 10px; }
+    thead tr { background: #1f3864 !important; }
+    .table-wrap { margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>&#128203; Syllabus Admin Dashboard</h1>
+    <p>R M Public School — Session 2026-27</p>
+  </div>
+  <div class="actions">
+    <a href="/" class="btn btn-gold">&#10133; Add / Teacher Form</a>
+    <a href="/admin/download" class="btn btn-green" id="dl-btn">&#11123; Download Excel</a>
+    <button class="btn btn-gold" onclick="window.print()">&#128438; Print</button>
+  </div>
+</div>
+
+{% set total = submissions|length %}
+{% set classes_set = submissions|map(attribute='class')|unique|list %}
+{% set exams_set   = submissions|map(attribute='exam')|unique|list %}
+
+<div class="stats">
+  <div class="stat-card">
+    <div class="num">{{ total }}</div>
+    <div class="lbl">Total Entries</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ classes_set|length }}</div>
+    <div class="lbl">Classes Submitted</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ exams_set|length }}</div>
+    <div class="lbl">Exams Covered</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ submissions|map(attribute='teacher')|unique|list|length }}</div>
+    <div class="lbl">Teachers Submitted</div>
+  </div>
+</div>
+
+<div class="filters">
+  <label>Filter by Exam:</label>
+  <select id="exam-filter" onchange="filterExam()">
+    <option value="">All Exams</option>
+    <option value="PT - I">PT - I</option>
+    <option value="Half Yearly">Half Yearly</option>
+    <option value="PT - III">PT - III</option>
+    <option value="Annual Examination">Annual Examination</option>
+  </select>
+  <label style="margin-left:10px">Filter by Class:</label>
+  <select id="class-filter" onchange="filterTable()">
+    <option value="">All Classes</option>
+    {% for c in ['I','II','III','IV','V','VI','VII','VIII','IX','X'] %}
+    <option value="CLASS {{ c }}">Class {{ c }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="table-wrap">
+{% if submissions %}
+<table id="main-table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>CLASS</th>
+      <th>SEC</th>
+      <th>EXAM</th>
+      <th>TEACHER</th>
+      <th>SUBJECT</th>
+      <th>SYLLABUS / CHAPTERS</th>
+      <th>ADDITIONAL TOPICS</th>
+      <th>SUBMITTED</th>
+      <th>DEL</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for s in submissions %}
+  {% set exam_class = {'PT - I':'badge-blue','Half Yearly':'badge-green','PT - III':'badge-orange','Annual Examination':'badge-purple'} %}
+  <tr data-exam="{{ s.exam }}" data-class="CLASS {{ s.class }}">
+    <td>{{ loop.index }}</td>
+    <td><strong>{{ s.class }}</strong></td>
+    <td>{{ s.section }}</td>
+    <td><span class="badge {{ exam_class.get(s.exam,'badge-blue') }}">{{ s.exam }}</span></td>
+    <td>{{ s.get('teacher','—') }}</td>
+    <td><strong>{{ s.subject }}</strong></td>
+    <td class="syllabus-text">{{ s.syllabus or '—' }}</td>
+    <td class="add-text">{{ s.additional or '—' }}</td>
+    <td class="time-text">{{ s.submitted_at }}</td>
+    <td>
+      <form method="POST" action="/admin/delete/{{ loop.index0 }}"
+            onsubmit="return confirm('Delete this entry?')">
+        <button class="btn btn-red">&#10005;</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">No submissions yet. Share the form link with teachers!</div>
+{% endif %}
+</div>
+
+<script>
+function filterTable() {
+  const examVal  = document.getElementById('exam-filter').value;
+  const clsVal   = document.getElementById('class-filter').value;
+  // update download link
+  document.getElementById('dl-btn').href = '/admin/download' + (examVal ? `?exam=${encodeURIComponent(examVal)}` : '');
+  document.querySelectorAll('#main-table tbody tr').forEach(tr => {
+    const matchExam = !examVal || tr.dataset.exam === examVal;
+    const matchCls  = !clsVal  || tr.dataset.class.endsWith(clsVal.replace('CLASS ',''));
+    tr.style.display = (matchExam && matchCls) ? '' : 'none';
+  });
+}
+function filterExam() { filterTable(); }
+</script>
+</body>
+</html>
